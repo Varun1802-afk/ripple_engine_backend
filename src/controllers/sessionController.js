@@ -50,19 +50,23 @@ const getSession = async (req, res, next) => {
 
 /**
  * Update a decision session by sessionId
- * Saves whatever fields are passed in req.body
- * PATCH /api/sessions/:sessionId
+ * Updates ONLY the fields provided in request body without overwriting unspecified fields
+ * PATCH /api/sessions/:sessionId & PATCH /api/decision-session/:sessionId
  */
 const updateSession = async (req, res, next) => {
   try {
     const { sessionId } = req.params;
-    const updateData = req.body;
+    const updateData = req.body || {};
 
     const updatedSession = await DecisionSession.findOneAndUpdate(
       { sessionId },
       { $set: updateData },
-      { new: true, runValidators: false, upsert: true }
+      { new: true, runValidators: false }
     );
+
+    if (!updatedSession) {
+      return errorResponse(res, 404, `Decision session with sessionId '${sessionId}' not found.`);
+    }
 
     return successResponse(res, 200, 'Decision session updated successfully', updatedSession);
   } catch (error) {

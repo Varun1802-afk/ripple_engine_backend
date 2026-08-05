@@ -42,6 +42,7 @@ app.get('/health', (req, res) => {
 
 // Mount Collection Routes
 app.use('/api/sessions', sessionRoutes);
+app.use('/api/decision-session', sessionRoutes); // Alias route for decision session updates
 app.use('/api/world-state', worldStateRoutes);
 app.use('/api/nodes', nodeRoutes);
 app.use('/api/queue', queueRoutes);

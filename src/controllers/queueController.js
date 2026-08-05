@@ -59,6 +59,36 @@ const getOldestPending = async (req, res, next) => {
 };
 
 /**
+ * Reset items with status="processing" back to status="pending"
+ * Recovery endpoint if Workflow 2 crashes during processing
+ * PATCH /api/queue/reset-processing
+ * Accepts optional sessionId in req.body or req.query
+ */
+const resetProcessing = async (req, res, next) => {
+  try {
+    const filter = { status: 'processing' };
+    const sessionId = req.body?.sessionId || req.query?.sessionId;
+
+    if (sessionId) {
+      filter.sessionId = sessionId;
+    }
+
+    const result = await QueueItem.updateMany(
+      filter,
+      { $set: { status: 'pending' } }
+    );
+
+    return successResponse(res, 200, `Successfully reset ${result.modifiedCount} queue item(s) to pending`, {
+      updatedCount: result.modifiedCount,
+      modifiedCount: result.modifiedCount,
+      matchedCount: result.matchedCount,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Update queue item status by MongoDB _id or by nodeId
  * Saves whatever status or payload fields are passed in req.body
  * PATCH /api/queue/:id/status
@@ -112,8 +142,9 @@ const getQueueBySession = async (req, res, next) => {
 
 module.exports = {
   createQueueItem,
-  bulkCreateQueueItems: createQueueItem, // Handle both / and /bulk seamlessly
+  bulkCreateQueueItems: createQueueItem,
   getOldestPending,
+  resetProcessing,
   updateQueueStatus,
   getQueueBySession,
 };

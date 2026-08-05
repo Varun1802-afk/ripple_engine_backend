@@ -34,6 +34,44 @@ const createNode = async (req, res, next) => {
 };
 
 /**
+ * Query graph nodes dynamically using optional query parameters
+ * GET /api/nodes
+ * Supported query params: sessionId, graphLevel, parentId, domain, and any additional parameters
+ */
+const getNodes = async (req, res, next) => {
+  try {
+    const filter = {};
+
+    if (req.query.sessionId) {
+      filter.sessionId = req.query.sessionId;
+    }
+    if (req.query.graphLevel !== undefined) {
+      filter.graphLevel = isNaN(Number(req.query.graphLevel))
+        ? req.query.graphLevel
+        : Number(req.query.graphLevel);
+    }
+    if (req.query.parentId !== undefined) {
+      filter.parentId = req.query.parentId === 'null' ? null : req.query.parentId;
+    }
+    if (req.query.domain) {
+      filter.domain = req.query.domain;
+    }
+
+    // Support any additional query parameters passed by n8n dynamically
+    Object.keys(req.query).forEach((key) => {
+      if (!['sessionId', 'graphLevel', 'parentId', 'domain'].includes(key)) {
+        filter[key] = req.query[key];
+      }
+    });
+
+    const nodes = await NodeItem.find(filter).sort({ createdAt: 1 });
+    return successResponse(res, 200, `Retrieved ${nodes.length} nodes matching query criteria`, nodes);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Get node by custom string id
  * GET /api/nodes/:id
  */
@@ -80,8 +118,12 @@ const updateNode = async (req, res, next) => {
     const updatedNode = await NodeItem.findOneAndUpdate(
       { id },
       { $set: updateData },
-      { new: true, runValidators: false, upsert: true }
+      { new: true, runValidators: false }
     );
+
+    if (!updatedNode) {
+      return errorResponse(res, 404, `Node with id '${id}' not found.`);
+    }
 
     return successResponse(res, 200, 'Node updated successfully', updatedNode);
   } catch (error) {
@@ -91,7 +133,8 @@ const updateNode = async (req, res, next) => {
 
 module.exports = {
   createNode,
-  bulkCreateNodes: createNode, // Handle both / and /bulk seamlessly
+  bulkCreateNodes: createNode,
+  getNodes,
   getNodeById,
   getNodesBySession,
   updateNode,
