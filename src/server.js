@@ -9,6 +9,7 @@ const sessionRoutes = require('./routes/sessionRoutes');
 const worldStateRoutes = require('./routes/worldStateRoutes');
 const nodeRoutes = require('./routes/nodeRoutes');
 const queueRoutes = require('./routes/queueRoutes');
+const alternateDecisionRoutes = require('./routes/alternateDecisionRoutes');
 
 // Import middleware
 const errorHandler = require('./middleware/errorHandler');
@@ -46,6 +47,7 @@ app.use('/api/decision-session', sessionRoutes); // Alias route for decision ses
 app.use('/api/world-state', worldStateRoutes);
 app.use('/api/nodes', nodeRoutes);
 app.use('/api/queue', queueRoutes);
+app.use('/api/alternate-decisions', alternateDecisionRoutes);
 
 // 404 Route Handler
 app.use((req, res) => {

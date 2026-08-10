@@ -106,6 +106,26 @@ const getNodesBySession = async (req, res, next) => {
 };
 
 /**
+ * Get ONLY expanded nodes for a sessionId (specifically for Workflow 4.2)
+ * GET /api/nodes/:sessionId/expanded & GET /api/nodes/session/:sessionId/expanded
+ */
+const getExpandedNodesBySession = async (req, res, next) => {
+  try {
+    const { sessionId } = req.params;
+    const expandedNodes = await NodeItem.find({ sessionId, expanded: true }).sort({ createdAt: 1 });
+
+    return successResponse(
+      res,
+      200,
+      `Retrieved ${expandedNodes.length} expanded nodes for session '${sessionId}'`,
+      expandedNodes
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Update node by custom string id
  * Saves whatever fields are passed in req.body
  * PATCH /api/nodes/:id
@@ -137,5 +157,6 @@ module.exports = {
   getNodes,
   getNodeById,
   getNodesBySession,
+  getExpandedNodesBySession,
   updateNode,
 };
