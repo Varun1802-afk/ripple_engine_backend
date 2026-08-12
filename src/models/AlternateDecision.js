@@ -5,12 +5,14 @@ const alternateDecisionSchema = new mongoose.Schema(
   {
     sessionId: {
       type: String,
-      required: true,
       index: true,
     },
     alternateId: {
       type: String,
-      required: true,
+      index: true,
+    },
+    graphType: {
+      type: String,
       index: true,
     },
   },
@@ -21,7 +23,8 @@ const alternateDecisionSchema = new mongoose.Schema(
   }
 );
 
-// Compound index for fast lookup of a specific alternate card in a session
+// Compound indices for fast lookup
 alternateDecisionSchema.index({ sessionId: 1, alternateId: 1 });
+alternateDecisionSchema.index({ sessionId: 1, graphType: 1 });
 
 module.exports = mongoose.model('AlternateDecision', alternateDecisionSchema);

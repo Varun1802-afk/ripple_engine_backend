@@ -55,7 +55,10 @@ const storeAlternateCards = async (req, res, next) => {
 
     // Fetch and return stored cards
     const sampleSessionId = cardsToStore[0].sessionId || rootSessionId;
-    const storedCards = await AlternateDecision.find({ sessionId: sampleSessionId }).sort({ createdAt: 1 });
+    const storedCards = await AlternateDecision.find({
+      sessionId: sampleSessionId,
+      graphType: { $ne: 'LAST' },
+    }).sort({ createdAt: 1 });
 
     return successResponse(
       res,
@@ -69,7 +72,7 @@ const storeAlternateCards = async (req, res, next) => {
 };
 
 /**
- * Get alternate decision cards for a session
+ * Get alternate decision cards for a session (excludes convergence graph documents)
  * GET /api/alternate-decisions/:sessionId
  * Supports optional query parameter: ?alternateId=alt_001
  */
@@ -78,7 +81,11 @@ const getAlternateCards = async (req, res, next) => {
     const { sessionId } = req.params;
     const { alternateId } = req.query;
 
-    const filter = { sessionId };
+    if (!sessionId) {
+      return errorResponse(res, 400, 'sessionId parameter is required.');
+    }
+
+    const filter = { sessionId, graphType: { $ne: 'LAST' } };
     if (alternateId) {
       filter.alternateId = alternateId;
     }
@@ -93,7 +100,6 @@ const getAlternateCards = async (req, res, next) => {
           `Alternate card with alternateId '${alternateId}' for session '${sessionId}' not found.`
         );
       }
-      // Return single object or array matching specific alternateId
       return successResponse(
         res,
         200,
@@ -107,6 +113,42 @@ const getAlternateCards = async (req, res, next) => {
       200,
       `Retrieved ${cards.length} alternate decision card(s) for session '${sessionId}'`,
       cards
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get the convergence graph document for a session (identified by sessionId + graphType: "LAST")
+ * GET /api/alternate-decisions/convergence-graph/:sessionId & GET /api/alternate-decisions/:sessionId/convergence-graph
+ */
+const getConvergenceGraph = async (req, res, next) => {
+  try {
+    const { sessionId } = req.params;
+
+    if (!sessionId) {
+      return errorResponse(res, 400, 'sessionId parameter is required.');
+    }
+
+    const convergenceDoc = await AlternateDecision.findOne({
+      sessionId,
+      graphType: 'LAST',
+    });
+
+    if (!convergenceDoc) {
+      return errorResponse(
+        res,
+        404,
+        `Convergence graph for session '${sessionId}' not found.`
+      );
+    }
+
+    return successResponse(
+      res,
+      200,
+      `Retrieved convergence graph for session '${sessionId}'`,
+      convergenceDoc
     );
   } catch (error) {
     next(error);
@@ -144,16 +186,13 @@ const saveAlternateGraph = async (req, res, next) => {
       return errorResponse(res, 400, 'No valid nodes provided in request body under key "nodes".');
     }
 
-    // Format nodes to guarantee sessionId and alternateId are attached
     const formattedNodes = nodesToStore.map((node) => ({
       ...node,
       sessionId,
       alternateId,
     }));
 
-    // Remove existing alternate graph snapshot for this (sessionId + alternateId) before storing new snapshot
     await AlternateGraphNode.deleteMany({ sessionId, alternateId });
-
     const storedNodes = await AlternateGraphNode.insertMany(formattedNodes);
 
     return successResponse(
@@ -199,6 +238,7 @@ const getAlternateGraph = async (req, res, next) => {
 module.exports = {
   storeAlternateCards,
   getAlternateCards,
+  getConvergenceGraph,
   saveAlternateGraph,
   getAlternateGraph,
 };

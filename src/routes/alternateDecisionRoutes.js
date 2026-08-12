@@ -3,6 +3,7 @@ const router = express.Router();
 const {
   storeAlternateCards,
   getAlternateCards,
+  getConvergenceGraph,
   saveAlternateGraph,
   getAlternateGraph,
 } = require('../controllers/alternateDecisionController');
@@ -10,7 +11,11 @@ const {
 // Card routes
 router.post('/', storeAlternateCards);
 
-// Alternate graph routes (place specific sub-paths before general :sessionId routes)
+// Convergence graph routes (must come before general :sessionId parameter route)
+router.get('/convergence-graph/:sessionId', getConvergenceGraph);
+router.get('/:sessionId/convergence-graph', getConvergenceGraph);
+
+// Alternate graph routes
 router.post('/graph', saveAlternateGraph);
 router.post('/:alternateId/graph', saveAlternateGraph);
 router.get('/:sessionId/:alternateId/graph', getAlternateGraph);
